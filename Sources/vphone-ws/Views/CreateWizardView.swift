@@ -401,29 +401,26 @@ struct CreateWizardView: View {
 
     private func startCreate() {
         let trimmed = trimmedName
-        let args = services.commandBuilder.createArgs(
+        let invocation = services.commandBuilder.createInvocation(
+            cliPath: services.executable.path,
+            askPassPath: SudoAskPass.install()?.path,
             name: trimmed, variant: variant, iphoneSource: iphoneSource, cloudosSource: cloudosSource,
-            diskSizeGB: Int(disk))
+            diskSizeGB: Int(disk), cpu: Int(cpu), memoryMB: Int(memory))
         let model = services.taskCenter.start(
             title: "Create \(trimmed) · \(variant)",
             plannedStages: VPhoneCommandBuilder.createStages,
             stageMap: VPhoneCommandBuilder.createStageMap,
-            executable: services.executable,
-            arguments: args)
+            executable: invocation.executable,
+            arguments: invocation.arguments,
+            environment: invocation.environment)
         let createdName = trimmed
         let createdVariant = variant
-        let createdCPU = Int(cpu)
-        let createdMemory = Int(memory)
         Task {
             while model.status == .running {
                 try? await Task.sleep(for: .milliseconds(500))
             }
             if model.status == .succeeded {
                 try? services.variants.setVariant(createdVariant, forVM: createdName)
-                // vm create has no resource flags — apply the chosen CPU/memory to the
-                // fresh bundle via vm config (effective on the first user launch).
-                try? await services.client.setConfig(
-                    name: createdName, cpu: createdCPU, memoryMB: createdMemory, network: nil)
                 await services.store.refresh()
             }
         }
