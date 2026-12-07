@@ -53,13 +53,14 @@ public final class TaskModel: Identifiable {
         self.stageMap = stageMap
     }
 
-    public func run(executable: URL, arguments: [String], runner: StreamingRunner) async {
+    public func run(executable: URL, arguments: [String], environment: [String: String]? = nil,
+                    runner: StreamingRunner) async {
         let (stream, continuation) = AsyncStream<StreamEvent>.makeStream(of: StreamEvent.self)
         let runTask = Task {
             let code = (try? await runner.run(
                 executable: executable,
                 arguments: arguments,
-                environment: nil,
+                environment: environment,
                 onStart: { [weak self] pid in
                     Task { @MainActor in self?.pid = pid }
                 },

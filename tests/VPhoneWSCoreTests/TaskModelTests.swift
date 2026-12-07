@@ -57,6 +57,26 @@ private let exe = URL(fileURLWithPath: "/usr/bin/vphone-cli")
     #expect(allDone)
 }
 
+final class EnvironmentRecordingRunner: StreamingRunner, @unchecked Sendable {
+    var seenEnvironment: [String: String]?
+    func run(executable: URL, arguments: [String], environment: [String: String]?,
+             onStart: @escaping @Sendable (Int32) -> Void,
+             onEvent: @escaping @Sendable (StreamEvent) -> Void) async throws -> Int32 {
+        seenEnvironment = environment
+        onStart(1)
+        return 0
+    }
+}
+
+@MainActor
+@Test func runPassesEnvironmentToRunner() async {
+    let runner = EnvironmentRecordingRunner()
+    let task = TaskModel(title: "Create a", plannedStages: [])
+    await task.run(executable: exe, arguments: ["vm", "create", "a"],
+                   environment: ["SUDO_ASKPASS": "/ap/askpass.sh"], runner: runner)
+    #expect(runner.seenEnvironment?["SUDO_ASKPASS"] == "/ap/askpass.sh")
+}
+
 @MainActor
 @Test func nonZeroExitMarksFailed() async {
     let runner = FakeStreamingRunner(lines: ["[-] boom"], exitCode: 3)

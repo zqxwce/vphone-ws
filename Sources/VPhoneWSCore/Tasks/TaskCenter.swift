@@ -14,11 +14,14 @@ public final class TaskCenter {
     @discardableResult
     public func start(
         title: String, plannedStages: [String], stageMap: [String: String] = [:],
-        executable: URL, arguments: [String]
+        executable: URL, arguments: [String], environment: [String: String]? = nil
     ) -> TaskModel {
         let model = TaskModel(title: title, plannedStages: plannedStages, stageMap: stageMap)
         tasks.insert(model, at: 0)
-        Task { await model.run(executable: executable, arguments: arguments, runner: runner) }
+        Task {
+            await model.run(executable: executable, arguments: arguments,
+                            environment: environment, runner: runner)
+        }
         return model
     }
 }
